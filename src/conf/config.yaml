@@ -1,0 +1,82 @@
+# Hydra config for final-pass coordinate prediction.
+defaults:
+  - _self_
+
+task: kfold_train_and_ensemble
+
+data:
+  train_path: data/train.csv
+  test_meta_path: data/test.csv
+  sample_submission_path: data/sample_submission.csv
+  field_x: 105.0
+  field_y: 68.0
+  max_tail_k: 0
+  target_policy: all_pass
+  dt_clip_sec: 60.0
+  dt_norm_ref_sec: 60.0
+
+model:
+  hidden_dim: 128
+  num_layers: 2
+  dropout: 0.1
+  bidirectional: true
+  emb_dims:
+    player_id: 16
+    team_id: 8
+    type_name: 8
+    result_name: 4
+  emb_dropout: 0.1
+
+train:
+  seed: 42
+  device: auto
+  optimizer: adamw
+  batch_size: 64
+  epochs: 20
+  valid_ratio: 0.2
+  lr: 1e-3
+  weight_decay: 1e-2
+  grad_clip: 1.0
+  amp: true
+  num_workers: 2
+  pin_memory: true
+  log_every_steps: 50
+  resume_path: null
+  two_stage: true
+  stage2:
+    batch_size: 128
+    epochs: 10
+    lr: 5e-4
+    max_tail_k: 64
+
+  # K-fold training.
+  n_folds: 5
+  fold: -1
+  ensemble: true
+  ensemble_delta_space: atanh
+  ensemble_trim_k: 1
+
+output:
+  pretrain_ckpt_name: pretrain.best.ckpt.pt
+  ckpt_name: best.ckpt.pt
+  submission_name: baseline_submit.csv
+  ensemble_submission_name: ensemble_submit.csv
+  episode_cache_dir: cache/episodes_kfold_v3
+  episode_cache_enabled: true
+  episode_cache_compress: true
+
+wandb:
+  enabled: true
+  project: episode-lstm
+  entity: null
+  name: null
+  group: null
+  tags: []
+  notes: null
+  mode: online
+
+hydra:
+  run:
+    dir: outputs/${now:%Y-%m-%d}/${now:%H-%M-%S}
+  job:
+    chdir: true
